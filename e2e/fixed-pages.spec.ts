@@ -37,23 +37,27 @@ test("header navigation fits a 320px viewport with 44px tap targets", async ({ p
   }
 });
 
-test("mobile header gives the wordmark enough room above the social links", async ({ page }) => {
+test("mobile header gives the wordmark prominence and space above the social links", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto("/contact");
 
   const wordmark = await page.getByRole("img", { name: "Sorrowbacon wordmark" }).evaluate((image) => {
-    const { width, height } = image.getBoundingClientRect();
+    const { y, width, height } = image.getBoundingClientRect();
     const { naturalWidth, naturalHeight } = image as HTMLImageElement;
-    return { width, height, naturalWidth, naturalHeight };
+    return { y, width, height, naturalWidth, naturalHeight };
   });
   expect(wordmark).not.toBeNull();
-  expect(wordmark.width).toBeGreaterThanOrEqual(150);
   expect(wordmark.width / wordmark.height).toBeCloseTo(wordmark.naturalWidth / wordmark.naturalHeight, 1);
 
   const headerWidths = await page.locator("header").evaluate((header) => ({
     clientWidth: header.clientWidth,
     scrollWidth: header.scrollWidth,
   }));
+  const socials = await page.locator("#socials").boundingBox();
+  expect(wordmark.width).toBeGreaterThanOrEqual(headerWidths.clientWidth * 0.85);
+  expect(wordmark.y).toBeGreaterThanOrEqual(24);
+  expect(socials).not.toBeNull();
+  expect(socials!.y - (wordmark.y + wordmark.height)).toBeGreaterThanOrEqual(12);
   expect(headerWidths.scrollWidth).toBeLessThanOrEqual(headerWidths.clientWidth);
 });
 
