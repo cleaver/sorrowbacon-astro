@@ -1,0 +1,12 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout title="Not found | sorrowbacon" description="Page not found on sorrowbacon.com.">
+  <p>Not found! Maybe try searching...</p>
+  <form method="get" id="ddgSearch" action="https://duckduckgo.com/">
+    <input type="hidden" name="sites" value="sorrowbacon.com" />
+    <input type="text" name="q" placeholder="Search…" aria-label="Search on DuckDuckGo" />
+    <button type="submit">Search</button>
+  </form>
+</BaseLayout>

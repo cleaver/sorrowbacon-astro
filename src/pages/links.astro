@@ -1,0 +1,18 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+const links = [
+  ["Patreon", "https://www.patreon.com/sorrowbacon"],
+  ["Facebook", "https://www.facebook.com/sorrowbacon"],
+  ["Twitter", "https://twitter.com/sorrowbacon"],
+  ["Instagram", "https://www.instagram.com/sorrowbacon/"],
+];
+---
+
+<BaseLayout title="Links | sorrowbacon" canonical="/links">
+  <article>
+    <h1 class="mt-12">Sorrowbacon Links</h1>
+    <ul>
+      {links.map(([label, href]) => <li><a href={href}>{label}</a></li>)}
+    </ul>
+  </article>
+</BaseLayout>

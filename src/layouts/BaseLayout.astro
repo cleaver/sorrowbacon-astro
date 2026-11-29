@@ -1,0 +1,45 @@
+---
+import "../styles/global.css";
+import SiteHeader from "../components/SiteHeader.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonical?: string;
+  ogImage?: string;
+}
+
+const {
+  title = "sorrowbacon | a comic",
+  description = "A comic about cats and humans, written and illustrated by Millie Ho.",
+  canonical,
+  ogImage,
+} = Astro.props;
+const siteUrl = import.meta.env.SITE || "https://sorrowbacon.com";
+const canonicalUrl = canonical ? new URL(canonical, siteUrl) : undefined;
+---
+
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl.toString()} />}
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl.toString()} />}
+    {ogImage && <meta property="og:image" content={new URL(ogImage, siteUrl).toString()} />}
+    <title>{title}</title>
+    <link rel="icon" href="/sb-favicon.png" type="image/png" />
+  </head>
+  <body>
+    <div class="container mx-auto mb-12 max-w-[60rem] px-3">
+      <SiteHeader />
+      <main class="prose max-w-none">
+        <slot />
+      </main>
+    </div>
+  </body>
+</html>

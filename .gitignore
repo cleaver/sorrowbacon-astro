@@ -6,3 +6,5 @@ dist/
 !.env.example
 .wrangler/
 sorrowbacon-next-ts
+playwright-report/
+test-results/
