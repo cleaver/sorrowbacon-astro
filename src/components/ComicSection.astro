@@ -1,0 +1,74 @@
+---
+import Markdown from "./Markdown.astro";
+import type { Comic } from "../lib/site-content";
+
+interface Props {
+  comic: Comic;
+  prevNext: { prev: string | null; next: string | null };
+  webHost: string;
+}
+
+const { comic, prevNext, webHost } = Astro.props;
+const shareUrl = `${webHost}/comic/${comic.slug}`;
+---
+
+<article>
+  <nav class="not-prose" aria-label="Comic navigation">
+    <ul class="m-auto mt-6 flex list-none justify-center gap-40 p-0">
+      <li class="w-12 p-0">
+        {prevNext.prev && <a href={`/comic/${prevNext.prev}`} aria-label="Previous comic" title="Previous comic"><img src="/menu/prev-arrow.png" width="100" height="40" alt="Previous comic" class="h-8 w-auto transition-transform hover:-translate-x-1 hover:skew-x-6" /></a>}
+      </li>
+      <li class="w-12 p-0">
+        {prevNext.next && <a href={`/comic/${prevNext.next}`} aria-label="Next comic" title="Next comic"><img src="/menu/next-arrow.png" width="100" height="40" alt="Next comic" class="h-8 w-auto transition-transform hover:translate-x-1 hover:-skew-x-6" /></a>}
+      </li>
+    </ul>
+  </nav>
+  {comic.media && <div class="not-prose"><img src={comic.media.url} alt={comic.image_alt_text} width="1000" height="1000" class="h-auto w-full" fetchpriority="high" /></div>}
+  <h1>{comic.title}</h1>
+  <Markdown body={comic.body} />
+  <div class="mb-6 flex items-center gap-3">
+    <div class="font-bold">Share:</div>
+    <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer" title="Share to Facebook" aria-label="Share to Facebook"><svg viewBox="0 0 128 128" width="24" height="24" fill="none" stroke="#606060" stroke-width="8"><path d="M53.68 38.26v15.1H37.11V72h16.57v42h19.61V72H90l2-18.63H73.29V38.26c0-2.67 2.11-4 3-4.82 1.57-1.34 9.15-1.55 9.15-1.55h7.43V15a93.26 93.26 0 0 0-11.68-1C53.11 14 53.68 38.26 53.68 38.26Z" /></svg></a>
+    <a href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareUrl)}`} target="_blank" rel="noreferrer" title="Share to Twitter" aria-label="Share to Twitter"><svg viewBox="0 0 128 128" width="24" height="24" fill="#606060" aria-hidden="true"><path d="M86.94 30.66a19.58 19.58 0 0 1 14 6.17s7.64-1.5 11.86-4.47c0 0-1.06 5.88-8.09 10.38h.06c.54 0 4.48-.1 10.68-3 0 0-1.19 3.39-9.3 9.84v0c.49 15.26-7.06 43.47-35 53.51A56.36 56.36 0 0 1 52 106.52a53.69 53.69 0 0 1-29.5-8.67C24 98 25.35 98 26.7 98c16.52 0 24.52-8.48 24.08-8.48h-.61c-14 0-17.41-13.4-17.41-13.4a6.46 6.46 0 0 0 3.73.92 20.4 20.4 0 0 0 5-.73c-15.8-3.74-15.21-18.9-15.21-18.9a13.45 13.45 0 0 0 7.2 2.26 7 7 0 0 0 1.26-.1C20.31 48.15 29 34.52 29 34.52c16.26 18.87 36.25 19.54 39 19.54h.33c-1.48-8.86 2.17-17.37 12-22a15.35 15.35 0 0 1 6.54-1.4M122 18l-12.93 9.08a23.93 23.93 0 0 1-6.34 2.65 26.16 26.16 0 0 0-15.83-5.54 21.69 21.69 0 0 0-9.3 2c-9.18 4.31-14.76 11.75-15.87 20.68A49.25 49.25 0 0 1 33.94 30.28l-5.7-6.61L23.54 31a25.19 25.19 0 0 0-3.4 16.66l-.37 9.53a26.24 26.24 0 0 0 5.69 16.68l1 3.9a26.17 26.17 0 0 0 8.36 12.89 37.24 37.24 0 0 1-8.13.86c-1.19 0-2.42-.05-3.66-.15L.1 89.46l18.55 13.63A60.21 60.21 0 0 0 52 113a63 63 0 0 0 21.38-3.8 57.06 57.06 0 0 0 31.7-27.91 68.92 68.92 0 0 0 7.57-28.65c6.63-5.71 8.45-9.35 8.94-10.74l5.12-14.57-7 3.26L122 18Z" /></svg></a>
+    <button type="button" class="share-toggle" title="Share link" aria-label="Share link" aria-expanded="false"><svg viewBox="0 0 256 256" width="24" height="24" fill="none" stroke="#606060" stroke-width="16"><path d="m122.3 71.4 19.8-19.8a44.1 44.1 0 0 1 62.3 62.3l-28.3 28.2a43.9 43.9 0 0 1-62.2 0M133.7 184.6l-19.8 19.8a44.1 44.1 0 0 1-62.3-62.3l28.3-28.2a43.9 43.9 0 0 1 62.2 0" /></svg></button>
+    <div class="share-link hidden flex gap-2">
+      <input type="url" aria-label="Share link" readonly value={shareUrl} class="border border-gray-300 px-1" />
+      <button type="button" class="copy-link" aria-label="Copy link"><svg viewBox="0 0 256 256" width="24" height="24" fill="none" stroke="#606060" stroke-width="12"><polyline points="216 184 216 40 72 40" stroke-linecap="round" stroke-linejoin="round"/><rect x="40" y="72" width="144" height="144" rx="0" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <span class="copy-status hidden rounded bg-gray-700 px-2 text-white" role="status">Copied!</span>
+    </div>
+  </div>
+  {comic.tags.length > 0 && <div class="flex"><div class="shrink font-bold">Tags:</div><div class="grow"><ul class="m-0 list-none">{comic.tags.map((tag) => <li class="mb-3 mt-0"><a class="no-underline hover:underline" href={`/tags/${tag.slug}`}>{tag.name}</a></li>)}</ul></div></div>}
+</article>
+
+<script>
+  document.querySelectorAll<HTMLElement>(".share-toggle").forEach((toggle) => {
+    toggle.addEventListener("click", () => {
+      const container = toggle.parentElement;
+      const link = container?.querySelector<HTMLElement>(".share-link");
+      const expanded = toggle.getAttribute("aria-expanded") === "true";
+      toggle.setAttribute("aria-expanded", String(!expanded));
+      link?.classList.toggle("hidden", expanded);
+    });
+  });
+
+  document.querySelectorAll<HTMLButtonElement>(".copy-link").forEach((button) => {
+    button.addEventListener("click", async () => {
+      const container = button.parentElement;
+      const input = container?.querySelector<HTMLInputElement>("input");
+      const status = container?.querySelector<HTMLElement>(".copy-status");
+      if (!input || !status) return;
+      try {
+        if (!navigator.clipboard) throw new Error("Clipboard access is unavailable.");
+        await navigator.clipboard.writeText(input.value);
+      } catch {
+        input.select();
+        status.textContent = "Select and copy the link";
+      }
+      status.classList.remove("hidden");
+      window.setTimeout(() => {
+        status.classList.add("hidden");
+        status.textContent = "Copied!";
+      }, 2000);
+    });
+  });
+</script>

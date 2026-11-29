@@ -5,6 +5,9 @@ dist/
 .env.*
 !.env.example
 .wrangler/
+.generated/
+public/media/
+public/_redirects
 sorrowbacon-next-ts
 playwright-report/
 test-results/

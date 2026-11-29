@@ -1,0 +1,15 @@
+---
+import type { Comic } from "../lib/site-content";
+
+interface Props {
+  comics: Comic[];
+}
+
+const { comics } = Astro.props;
+---
+
+<section>
+  <ul>
+    {comics.map((comic) => <li><a href={`/comic/${comic.slug}`} class="no-underline text-xl hover:underline">{comic.title}</a></li>)}
+  </ul>
+</section>

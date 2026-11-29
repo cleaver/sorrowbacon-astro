@@ -1,0 +1,12 @@
+---
+import MarkdownIt from "markdown-it";
+
+interface Props {
+  body: string;
+}
+
+const { body } = Astro.props;
+const html = new MarkdownIt({ html: false, linkify: false, breaks: false }).render(body || "");
+---
+
+<Fragment set:html={html} />

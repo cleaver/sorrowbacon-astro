@@ -1,0 +1,20 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { loadSiteContent } from "../../lib/site-content";
+
+export async function getStaticPaths() {
+  const content = await loadSiteContent();
+  return content.tags.map((tag) => ({ params: { slug: tag.slug }, props: { tag } }));
+}
+
+const { tag } = Astro.props;
+---
+
+<BaseLayout title={`Comics tagged “${tag.name}” | sorrowbacon`} canonical={`/tags/${tag.slug}`}>
+  <article>
+    <h1 class="mt-12">Comics Tagged &quot;{tag.name}&quot;</h1>
+    <ul>
+      {tag.comics.map((comic) => <li><a href={`/comic/${comic.slug}`} class="no-underline text-xl hover:underline">{comic.title}</a></li>)}
+    </ul>
+  </article>
+</BaseLayout>

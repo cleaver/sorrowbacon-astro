@@ -1,0 +1,25 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ArchiveList from "../../components/ArchiveList.astro";
+import ArchivePager from "../../components/ArchivePager.astro";
+import { getArchivePages, loadSiteContent } from "../../lib/site-content";
+
+export async function getStaticPaths() {
+  const content = await loadSiteContent();
+  const pages = getArchivePages(content);
+  return pages.map((comics, index) => ({
+    params: { page: String(index + 1) },
+    props: { comics, page: index + 1, pageCount: pages.length },
+  }));
+}
+
+const { comics, page, pageCount } = Astro.props;
+---
+
+<BaseLayout title={`Archive page ${page} | sorrowbacon`} openGraphTitle="Archive | sorrowbacon" description="The entire catalog of sorrowbacon comics.">
+  <article>
+    <h1 class="mt-12">Archive</h1>
+    <ArchiveList comics={comics} />
+    <ArchivePager page={page} pageCount={pageCount} />
+  </article>
+</BaseLayout>

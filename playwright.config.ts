@@ -10,7 +10,7 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
   },
   webServer: {
-    command: "node tests/serve-static.mjs",
+    command: "npx wrangler dev --ip 127.0.0.1 --port 4322",
     url: "http://127.0.0.1:4322/contact",
     reuseExistingServer: !process.env.CI,
     timeout: 30_000,

@@ -1,0 +1,14 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ComicSection from "../components/ComicSection.astro";
+import { loadSiteContent } from "../lib/site-content";
+
+const content = await loadSiteContent();
+const comic = content.front;
+const webHost = import.meta.env.SITE || "https://sorrowbacon.com";
+const canonical = `/comic/${comic.slug}`;
+---
+
+<BaseLayout title={content.site.site_title} openGraphTitle={content.site.meta_title} description={content.site.meta_description} canonical={canonical} twitterUrl={canonical}>
+  <ComicSection comic={comic} prevNext={comic.prevNext ?? { prev: null, next: null }} webHost={webHost} />
+</BaseLayout>

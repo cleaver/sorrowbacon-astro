@@ -1,0 +1,21 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import ComicSection from "../../components/ComicSection.astro";
+import { loadSiteContent } from "../../lib/site-content";
+
+export async function getStaticPaths() {
+  const content = await loadSiteContent();
+  return content.comics.map((comic) => ({
+    params: { slug: comic.slug },
+    props: { comic, prevNext: content.prevNext[comic.slug] ?? { prev: null, next: null }, site: content.site },
+  }));
+}
+
+const { comic, prevNext, site } = Astro.props;
+const webHost = import.meta.env.SITE || "https://sorrowbacon.com";
+const canonical = `/comic/${comic.slug}`;
+---
+
+<BaseLayout title={site.site_title} openGraphTitle={site.meta_title} description={site.meta_description} canonical={canonical} twitterUrl={canonical}>
+  <ComicSection comic={comic} prevNext={prevNext} webHost={webHost} />
+</BaseLayout>

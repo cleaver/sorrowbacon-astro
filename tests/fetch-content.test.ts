@@ -1,0 +1,114 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { rm, readFile } from "node:fs/promises";
+import path from "node:path";
+import { fetchCmsContent } from "../scripts/fetch-content.mjs";
+import { writeLegacyRedirects } from "../scripts/legacy-routes.mjs";
+
+const generatedFile = path.resolve(".generated/site-content.json");
+const generatedMedia = path.resolve("public/media");
+let mediaUrlOverride: string | null = null;
+let mediaContentLengthOverride: string | null = null;
+
+afterEach(async () => {
+  mediaUrlOverride = null;
+  mediaContentLengthOverride = null;
+  await rm(path.resolve(".generated"), { recursive: true, force: true });
+  await rm(generatedMedia, { recursive: true, force: true });
+  await rm(path.resolve("public/_redirects"), { force: true });
+});
+
+function apiBody(data: unknown) {
+  return new Response(JSON.stringify({ data }), { headers: { "content-type": "application/json" } });
+}
+
+function comic(id: number, slug: string) {
+  return {
+    id,
+    slug,
+    title: slug,
+    body: "comic body",
+    post_date: "2026-01-01",
+    meta_description: "comic description",
+    image_alt_text: "comic image",
+    media: { id: 100 + id, name: `${slug}.png`, url: mediaUrlOverride ?? `/uploads/${slug}.png` },
+    tags: [{ id: 7, slug: "cat", name: "Cat", comics: [] }],
+    published: true,
+  };
+}
+
+function fakeFetch(request: RequestInfo | URL, init?: RequestInit) {
+  const url = new URL(request.toString());
+  const pathname = url.pathname.replace(/\/+$/, "");
+  expect(new Headers(init?.headers).get("authorization")).toBe("Bearer fixture-token");
+  if (pathname.startsWith("/uploads/")) {
+    const headers = new Headers({ "content-type": "image/png" });
+    if (mediaContentLengthOverride) headers.set("content-length", mediaContentLengthOverride);
+    return Promise.resolve(new Response(new Uint8Array([137, 80, 78, 71]), { headers }));
+  }
+  const dataByPath: Record<string, unknown> = {
+    "/api/comics": url.searchParams.get("select") === "slug" ? ["new", "old"] : undefined,
+    "/api/tags": url.searchParams.get("select") === "slug" ? ["cat"] : undefined,
+    "/api/settings": [
+      { key: "site_title", value: "sorrowbacon | a comic" },
+      { key: "meta_title", value: "Cats and humans" },
+      { key: "meta_description", value: "A comic." },
+    ],
+    "/api/pages/about": { id: 4, slug: "about", title: "About", body: "about body", meta_description: "about", media: { id: 104, name: "about.png", url: "/uploads/about.png" } },
+    "/api/comics/_front": comic(1, "new"),
+    "/api/comics/new": comic(1, "new"),
+    "/api/comics/old": comic(2, "old"),
+    "/api/tags/cat": { id: 7, slug: "cat", name: "Cat", comics: [{ slug: "new", title: "new" }] },
+  };
+  const data = dataByPath[pathname];
+  if (data === undefined) throw new Error(`Unexpected fixture request path ${pathname}`);
+  return Promise.resolve(apiBody(data));
+}
+
+describe("CMS static content export", () => {
+  it("fetches all published routes, localizes images, and keeps the API token out of output", async () => {
+    const content = await fetchCmsContent({
+      env: { API_SERVER: "https://cms.test", API_KEY: "fixture-token", ARCHIVE_PAGE_SIZE: "1" },
+      fetchImpl: fakeFetch,
+      validateLegacyRoutes: false,
+    });
+
+    expect(content.comicSlugs).toEqual(["new", "old"]);
+    expect(content.front.prevNext).toEqual({ prev: "old", next: null });
+    expect(content.archivePageCount).toBe(2);
+    expect(content.site.site_title).toBe("sorrowbacon | a comic");
+    expect(content.comics[0].media?.url).toBe("/media/cms-101.png");
+    expect(content.about.media?.url).toBe("/media/cms-104.png");
+    expect((await readFile(generatedFile, "utf8")).includes("fixture-token")).toBe(false);
+  });
+
+  it("rejects media hosts outside the CMS allowlist", async () => {
+    const requests: string[] = [];
+    mediaUrlOverride = "https://attacker.test/image.png";
+    const fetchWithForeignMedia = (request: RequestInfo | URL, init?: RequestInit) => {
+      const url = new URL(request.toString());
+      requests.push(url.href);
+      if (url.pathname.startsWith("/uploads/")) return Promise.resolve(new Response("", { status: 404 }));
+      return fakeFetch(request, init);
+    };
+
+    await expect(fetchCmsContent({
+      env: { API_SERVER: "https://cms.test", API_KEY: "fixture-token" },
+      fetchImpl: fetchWithForeignMedia,
+    })).rejects.toThrow("CMS media host is not permitted");
+    expect(requests.some((url) => url.includes("/uploads/"))).toBe(false);
+  });
+
+  it("rejects media larger than Cloudflare's static asset limit", async () => {
+    mediaContentLengthOverride = String(25 * 1024 * 1024 + 1);
+    await expect(fetchCmsContent({
+      env: { API_SERVER: "https://cms.test", API_KEY: "fixture-token" },
+      fetchImpl: fakeFetch,
+      validateLegacyRoutes: false,
+    })).rejects.toThrow(/Cloudflare's 25 MiB static asset limit/);
+  });
+
+  it("fails the build if a recorded legacy URL has neither a page nor redirect", async () => {
+    await expect(writeLegacyRedirects({ comics: [], tags: [], archivePageCount: 1 }))
+      .rejects.toThrow(/Legacy URL \/.+ is missing from the static build/);
+  });
+});

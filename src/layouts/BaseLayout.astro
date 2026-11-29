@@ -4,15 +4,21 @@ import SiteHeader from "../components/SiteHeader.astro";
 
 interface Props {
   title?: string;
+  openGraphTitle?: string;
   description?: string;
+  openGraphDescription?: string;
   canonical?: string;
+  twitterUrl?: string;
   ogImage?: string;
 }
 
 const {
   title = "sorrowbacon | a comic",
+  openGraphTitle = title,
   description = "A comic about cats and humans, written and illustrated by Millie Ho.",
+  openGraphDescription = description,
   canonical,
+  twitterUrl,
   ogImage,
 } = Astro.props;
 const siteUrl = import.meta.env.SITE || "https://sorrowbacon.com";
@@ -26,9 +32,10 @@ const canonicalUrl = canonical ? new URL(canonical, siteUrl) : undefined;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={openGraphTitle} />
+    <meta property="og:description" content={openGraphDescription} />
     {canonicalUrl && <meta property="og:url" content={canonicalUrl.toString()} />}
+    {twitterUrl && <meta name="twitter:url" content={new URL(twitterUrl, siteUrl).toString()} />}
     {canonicalUrl && <link rel="canonical" href={canonicalUrl.toString()} />}
     {ogImage && <meta property="og:image" content={new URL(ogImage, siteUrl).toString()} />}
     <title>{title}</title>

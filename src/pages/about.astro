@@ -1,0 +1,15 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Markdown from "../components/Markdown.astro";
+import { loadSiteContent } from "../lib/site-content";
+
+const content = await loadSiteContent();
+const about = content.about;
+---
+
+<BaseLayout title="About | sorrowbacon" description="About the sorrowbacon comic." canonical="/about" ogImage={about.media?.url}>
+  <article>
+    <h1 class="mt-12">{about.title}</h1>
+    <section class="my-4"><Markdown body={about.body} /></section>
+  </article>
+</BaseLayout>

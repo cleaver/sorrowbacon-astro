@@ -1,4 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+const legacyRoutes = ["tests/fixtures/legacy-routes.txt", "tests/fixtures/live-legacy-routes.txt"]
+  .flatMap((file) => readFileSync(file, "utf8").trim().split("\n"));
 
 test("header navigation exposes the existing primary destinations", async ({ page }) => {
   await page.goto("/contact");
@@ -19,6 +23,54 @@ test("missing pages show the site search fallback", async ({ page }) => {
   expect(response?.status()).toBe(404);
   await expect(page.getByText("Not found! Maybe try searching...")).toBeVisible();
   await expect(page.locator("form#ddgSearch")).toHaveAttribute("action", "https://duckduckgo.com/");
+});
+
+test("every path recorded in the old build and live site remains available", async ({ request }) => {
+  for (const route of legacyRoutes) {
+    const response = await request.get(route);
+    expect(response.status(), `${route} should return a page`).toBe(200);
+  }
+});
+
+test("the old archive and trailing-slash URLs redirect to their canonical paths", async ({ request }) => {
+  const archiveResponse = await request.get("/archive", { maxRedirects: 0 });
+  expect(archiveResponse.status()).toBe(308);
+  expect(archiveResponse.headers().location).toBe("/archive/1");
+
+  const contactResponse = await request.get("/contact/", { maxRedirects: 0 });
+  expect(contactResponse.status()).toBe(307);
+  expect(contactResponse.headers().location).toBe("/contact");
+});
+
+test("comic reading keeps previous, tag, share, and markdown behavior", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Dollars Store" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Previous comic" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Next comic" })).not.toBeVisible();
+  await expect(page.getByRole("img", { name: "Dollars Store sorrowbacon comic" })).toBeVisible();
+  await expect(page.getByText("fixture", { exact: true })).toBeVisible();
+  await expect(page.locator("main article script")).toHaveCount(0);
+  await page.getByRole("button", { name: "Share link" }).click();
+  await expect(page.getByRole("textbox", { name: "Share link" })).toHaveValue(/\/comic\/dollars-store$/);
+  await page.getByRole("link", { name: "Food Bringer" }).click();
+  await expect(page.getByRole("heading", { name: /Food Bringer/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Dollars Store" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Love Me" })).toBeVisible();
+});
+
+test("archive pagination keeps the original twenty-item pages and selector", async ({ page }) => {
+  await page.goto("/archive/1");
+  await expect(page.getByRole("heading", { name: "Archive" })).toBeVisible();
+  await expect(page.locator("main > article > section > ul li")).toHaveCount(20);
+  await expect(page.getByRole("link", { name: "Older" })).toBeVisible();
+  await page.getByRole("combobox", { name: "Page:" }).selectOption("2");
+  await expect(page).toHaveURL(/\/archive\/2$/);
+  await expect(page.getByRole("link", { name: "Newer" })).toBeVisible();
+  await expect(page.locator("#page option")).toHaveCount(14);
+  await page.getByRole("combobox", { name: "Page:" }).selectOption("14");
+  await expect(page).toHaveURL(/\/archive\/14$/);
+  await expect(page.getByRole("link", { name: "Newer" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Older" })).not.toBeVisible();
 });
 
 test("newsletter continues to subscribe through Substack", async ({ page }) => {
