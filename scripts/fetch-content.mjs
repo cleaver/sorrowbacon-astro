@@ -1,4 +1,6 @@
 import { mkdir, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { loadEnvFile } from "node:process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { writeLegacyRedirects } from "./legacy-routes.mjs";
@@ -6,6 +8,8 @@ import { writeLegacyRedirects } from "./legacy-routes.mjs";
 const outputDirectory = path.resolve(".generated");
 const mediaDirectory = path.resolve("public/media");
 const maxStaticAssetBytes = 25 * 1024 * 1024;
+
+if (existsSync(".env")) loadEnvFile(".env");
 
 function assertConfig(env) {
   if (!env.API_SERVER) throw new Error("API_SERVER is required for the CMS build fetch.");

@@ -4,10 +4,29 @@ The site is generated as static HTML and assets. It reads published content from
 
 ## Local development
 
-Copy `.env.example` to `.env` and provide a CMS API token that can read published comics, tags, pages, settings, and their images. `API_SERVER` is the CMS origin. Keep `.env` out of source control.
+Copy `.env.example` to `.env`. Set `API_SERVER` to the CMS origin and `API_KEY` to a read-only token that can read published comics, tags, pages, settings, and their images. The build fetch script loads `.env` locally; existing shell environment variables take precedence. `.env` is ignored by Git.
 
 ```sh
 npm ci
+npm run build
+npm run preview
+```
+
+`npm run build` creates `dist` from the production CMS data but does not deploy it. Use `npm run preview` to inspect the generated pages locally. For a no-secret test build, use:
+
+```sh
+npm run build:fixture
+npm test
+npm run check
+```
+
+Run `npx wrangler dev` after the fixture build if you want to browse it through Cloudflare's local asset router.
+
+`npm run test:e2e` also builds the fixture content, so it replaces the previous local `dist` build.
+
+For local development with CMS content, use:
+
+```sh
 npm run dev
 ```
 
@@ -22,7 +41,8 @@ Cloudflare Workers Builds should use:
 - Build command: `npm run build`
 - Deploy command: `npm run deploy`
 - Production branch: `main`
-- Build secrets: `API_SERVER`, `API_KEY`, and optionally `ARCHIVE_PAGE_SIZE`, `CMS_MEDIA_HOSTS`, and `WEB_HOST`
+
+In the Worker dashboard, add `API_SERVER` as a build variable and `API_KEY` as a build secret under **Settings > Build > Build Variables and Secrets**. Add `ARCHIVE_PAGE_SIZE`, `CMS_MEDIA_HOSTS`, or `WEB_HOST` there as ordinary build variables when needed. These values are used only during the build; the static site does not need CMS credentials at runtime.
 
 The Astro project is configured for static Workers assets. The Cloudflare setup should connect the repository to Workers Builds and use a production Deploy Hook for CMS publish events. Keep the hook URL in SbCascade server configuration and the CMS API token in Cloudflare's build secrets.
 
