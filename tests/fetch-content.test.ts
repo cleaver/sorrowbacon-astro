@@ -8,13 +8,14 @@ const generatedFile = path.resolve(".generated/site-content.json");
 const generatedMedia = path.resolve("public/media");
 let mediaUrlOverride: string | null = null;
 let mediaContentLengthOverride: string | null = null;
+let mediaContentTypeOverride: string | null = null;
 
 afterEach(async () => {
   mediaUrlOverride = null;
   mediaContentLengthOverride = null;
+  mediaContentTypeOverride = null;
   await rm(path.resolve(".generated"), { recursive: true, force: true });
   await rm(generatedMedia, { recursive: true, force: true });
-  await rm(path.resolve("public/_redirects"), { force: true });
 });
 
 function apiBody(data: unknown) {
@@ -39,12 +40,22 @@ function comic(id: number, slug: string) {
 function fakeFetch(request: RequestInfo | URL, init?: RequestInit) {
   const url = new URL(request.toString());
   const pathname = url.pathname.replace(/\/+$/, "");
-  expect(new Headers(init?.headers).get("authorization")).toBe("Bearer fixture-token");
+  const requestHeaders = new Headers(init?.headers);
   if (pathname.startsWith("/uploads/")) {
-    const headers = new Headers({ "content-type": "image/png" });
+    expect(requestHeaders.get("accept")).toBe("*/*");
+    expect(requestHeaders.get("authorization")).toBe(
+      url.origin === "https://cms.test" ? "Bearer fixture-token" : null,
+    );
+    const useOctetStream = mediaContentTypeOverride === "application/octet-stream" && url.pathname.endsWith(".JPG");
+    const headers = new Headers({ "content-type": useOctetStream ? "application/octet-stream" : "image/png" });
     if (mediaContentLengthOverride) headers.set("content-length", mediaContentLengthOverride);
-    return Promise.resolve(new Response(new Uint8Array([137, 80, 78, 71]), { headers }));
+    const bytes = useOctetStream
+      ? new Uint8Array([255, 216, 255, 217])
+      : new Uint8Array([137, 80, 78, 71]);
+    return Promise.resolve(new Response(bytes, { headers }));
   }
+  expect(requestHeaders.get("accept")).toBe("application/json");
+  expect(requestHeaders.get("authorization")).toBe("Bearer fixture-token");
   const dataByPath: Record<string, unknown> = {
     "/api/comics": url.searchParams.get("select") === "slug" ? ["new", "old"] : undefined,
     "/api/tags": url.searchParams.get("select") === "slug" ? ["cat"] : undefined,
@@ -96,6 +107,33 @@ describe("CMS static content export", () => {
       fetchImpl: fetchWithForeignMedia,
     })).rejects.toThrow("CMS media host is not permitted");
     expect(requests.some((url) => url.includes("/uploads/"))).toBe(false);
+  });
+
+  it("requests allowlisted off-origin media without sending the CMS token", async () => {
+    mediaUrlOverride = "https://media.cms.test/uploads/new.png";
+    const content = await fetchCmsContent({
+      env: {
+        API_SERVER: "https://cms.test",
+        API_KEY: "fixture-token",
+        CMS_MEDIA_HOSTS: "media.cms.test",
+      },
+      fetchImpl: fakeFetch,
+      validateLegacyRoutes: false,
+    });
+
+    expect(content.comics[0].media?.url).toBe("/media/cms-101.png");
+  });
+
+  it("uses the filename extension when SbCascade labels uppercase JPG uploads as octet-stream", async () => {
+    mediaUrlOverride = "/uploads/new.JPG";
+    mediaContentTypeOverride = "application/octet-stream";
+    const content = await fetchCmsContent({
+      env: { API_SERVER: "https://cms.test", API_KEY: "fixture-token" },
+      fetchImpl: fakeFetch,
+      validateLegacyRoutes: false,
+    });
+
+    expect(content.comics[0].media?.url).toBe("/media/cms-101.jpg");
   });
 
   it("rejects media larger than Cloudflare's static asset limit", async () => {

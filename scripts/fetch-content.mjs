@@ -8,6 +8,15 @@ import { writeLegacyRedirects } from "./legacy-routes.mjs";
 const outputDirectory = path.resolve(".generated");
 const mediaDirectory = path.resolve("public/media");
 const maxStaticAssetBytes = 25 * 1024 * 1024;
+const imageTypesByExtension = {
+  ".avif": "image/avif",
+  ".gif": "image/gif",
+  ".jpeg": "image/jpeg",
+  ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
+  ".webp": "image/webp",
+};
 
 if (existsSync(".env")) loadEnvFile(".env");
 
@@ -110,7 +119,12 @@ export async function fetchCmsContent({ env = process.env, fetchImpl = fetch, va
 
     const key = `${media.id}:${mediaUrl.href}`;
     if (!downloaded.has(key)) {
-      const mediaHeaders = mediaUrl.origin === serverUrl.origin ? headers : { Accept: "image/*" };
+      // SbCascade routes uploads through its HTML-accepting browser pipeline.
+      // Request any representation, then validate that it returned an image.
+      const mediaHeaders = new Headers({ Accept: "*/*" });
+      if (mediaUrl.origin === serverUrl.origin) {
+        mediaHeaders.set("Authorization", headers.Authorization);
+      }
       const assetPromise = (async () => {
         const response = await fetchImpl(mediaUrl, {
           headers: mediaHeaders,
@@ -118,13 +132,19 @@ export async function fetchCmsContent({ env = process.env, fetchImpl = fetch, va
           signal: AbortSignal.timeout(60_000),
         });
         if (!response.ok) throw new Error(`CMS media request failed (${response.status}) for media ${media.id}.`);
-        const contentType = response.headers.get("content-type")?.split(";")[0]?.toLowerCase() || "";
-        if (!contentType.startsWith("image/")) throw new Error(`CMS media ${media.id} is not an image.`);
+        const responseContentType = response.headers.get("content-type")?.split(";")[0]?.toLowerCase() || "";
+        const extFromUrl = path.extname(mediaUrl.pathname).toLowerCase();
+        // SbCascade serves uppercase .JPG uploads as application/octet-stream.
+        const contentType = responseContentType === "application/octet-stream"
+          ? imageTypesByExtension[extFromUrl] || responseContentType
+          : responseContentType;
+        if (!contentType.startsWith("image/")) {
+          throw new Error(`CMS media ${media.id} is not an image (content type: ${responseContentType || "missing"}).`);
+        }
         const contentLength = response.headers.get("content-length");
         if (contentLength && Number(contentLength) > maxStaticAssetBytes) {
           throw new Error(`CMS media ${media.id} exceeds Cloudflare's 25 MiB static asset limit.`);
         }
-        const extFromUrl = path.extname(mediaUrl.pathname).toLowerCase();
         const extension = /^\.(png|jpe?g|gif|webp|avif|svg)$/.test(extFromUrl)
           ? extFromUrl
           : ({ "image/jpeg": ".jpg", "image/png": ".png", "image/gif": ".gif", "image/webp": ".webp", "image/avif": ".avif", "image/svg+xml": ".svg" }[contentType] || ".img");
