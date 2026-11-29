@@ -103,6 +103,19 @@ test("comic reading keeps previous, tag, share, and markdown behavior", async ({
   await expect(page.getByRole("link", { name: "Love Me" })).toBeVisible();
 });
 
+test("comic images offer responsive WebP sources with an original fallback", async ({ page }) => {
+  await page.goto("/");
+
+  await expect(page.getByRole("img", { name: "Dollars Store sorrowbacon comic" }))
+    .toHaveAttribute("src", "/media/cms-fixture.png");
+  const webpSource = page.locator("main picture > source[type='image/webp']");
+  await expect(webpSource).toHaveAttribute("srcset", /cms-fixture-\d+\.webp \d+w/);
+  await expect(webpSource).toHaveAttribute(
+    "sizes",
+    "(max-width: 60rem) calc(100vw - 1.5rem), 58.5rem",
+  );
+});
+
 test("archive pagination keeps the original twenty-item pages and selector", async ({ page }) => {
   await page.goto("/archive/1");
   await expect(page.getByRole("heading", { name: "Archive" })).toBeVisible();

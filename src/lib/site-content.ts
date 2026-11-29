@@ -5,6 +5,9 @@ export interface Media {
   id: number;
   name: string;
   url: string;
+  width?: number;
+  height?: number;
+  variants?: Array<{ url: string; width: number }>;
 }
 
 export interface Tag {

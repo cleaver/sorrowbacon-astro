@@ -1,6 +1,6 @@
 # Sorrowbacon Astro site
 
-The site is generated as static HTML and assets. It reads published content from SbCascade during the build, copies CMS images into `public/media`, and deploys the result from `dist`. No CMS API credentials or CMS requests are used by visitors' browsers.
+The site is generated as static HTML and assets. It reads published content from SbCascade during the build, copies CMS images into `public/media`, and generates WebP variants at target widths of 480, 768, and 1200 pixels, capped at each source image's width. Comic pages use `srcset` and `sizes` so browsers can choose an appropriately sized variant; the original image remains as a fallback, and GIF/SVG media remains in its original format. The result deploys from `dist`. No CMS API credentials or CMS requests are used by visitors' browsers.
 
 ## Local development
 

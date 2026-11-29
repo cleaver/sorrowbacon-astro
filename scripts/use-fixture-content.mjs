@@ -1,9 +1,27 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { writeLegacyRedirects } from "./legacy-routes.mjs";
 import { readLegacyRoutes } from "./legacy-route-inventory.mjs";
+import { createResponsiveVariants } from "./image-variants.mjs";
 
 const routeList = await readLegacyRoutes();
+const mediaDirectory = path.resolve("public/media");
+const fixtureImageFilename = "cms-fixture.png";
+const fixtureImage = await createResponsiveVariants(
+  fixtureImageFilename,
+  await readFile(path.resolve("public/menu/home.png")),
+);
+const comicMedia = {
+  id: 1,
+  name: "fixture",
+  url: `/media/${fixtureImageFilename}`,
+  width: fixtureImage.width,
+  height: fixtureImage.height,
+  variants: fixtureImage.variants.map((variant) => ({
+    url: `/media/${variant.filename}`,
+    width: variant.width,
+  })),
+};
 const comicSlugs = routeList.filter((route) => route.startsWith("/comic/")).map((route) => route.slice("/comic/".length));
 const tagSlugs = routeList.filter((route) => route.startsWith("/tags/")).map((route) => route.slice("/tags/".length));
 const tagName = (slug) => slug.split("-").map((part) => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
@@ -24,7 +42,7 @@ const comics = comicsNewestFirst.map((slug, index) => ({
   post_date: `2026-01-${String(Math.max(1, 28 - index)).padStart(2, "0")}`,
   meta_description: `The ${tagName(slug)} sorrowbacon comic.`,
   image_alt_text: `${tagName(slug)} sorrowbacon comic`,
-  media: { id: 1, name: "fixture", url: "/menu/home.png" },
+  media: comicMedia,
   tags: slug === "dollars-store"
     ? [tagModels.find((tag) => tag.slug === "food-bringer"), tagModels.find((tag) => tag.slug === "the-cashier")].filter(Boolean)
     : [tagModels[index % tagModels.length]],
@@ -66,4 +84,10 @@ const content = {
 await mkdir(path.resolve(".generated"), { recursive: true });
 await writeFile(path.resolve(".generated/site-content.json"), `${JSON.stringify(content)}\n`);
 await writeLegacyRedirects(content);
+await rm(mediaDirectory, { recursive: true, force: true });
+await mkdir(mediaDirectory, { recursive: true });
+await writeFile(path.join(mediaDirectory, fixtureImageFilename), await readFile(path.resolve("public/menu/home.png")));
+for (const variant of fixtureImage.variants) {
+  await writeFile(path.join(mediaDirectory, variant.filename), variant.bytes);
+}
 console.log(`Prepared fixture content for ${comics.length} comic paths, ${tagModels.length} tag paths, and ${content.archivePageCount} archive pages.`);

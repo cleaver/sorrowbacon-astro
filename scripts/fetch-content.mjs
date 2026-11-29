@@ -4,6 +4,7 @@ import { loadEnvFile } from "node:process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { writeLegacyRedirects } from "./legacy-routes.mjs";
+import { createResponsiveVariants } from "./image-variants.mjs";
 
 const outputDirectory = path.resolve(".generated");
 const mediaDirectory = path.resolve("public/media");
@@ -173,13 +174,23 @@ export async function fetchCmsContent({ env = process.env, fetchImpl = fetch, va
           bytes.set(chunk, offset);
           offset += chunk.byteLength;
         }
-        return { filename, bytes };
+        const imageVariants = await createResponsiveVariants(filename, bytes);
+        return { filename, bytes, ...imageVariants };
       })();
       downloaded.set(key, assetPromise);
     }
 
     const localAsset = await downloaded.get(key);
-    return { ...media, url: `/media/${localAsset.filename}` };
+    return {
+      ...media,
+      url: `/media/${localAsset.filename}`,
+      width: localAsset.width,
+      height: localAsset.height,
+      variants: localAsset.variants.map((variant) => ({
+        url: `/media/${variant.filename}`,
+        width: variant.width,
+      })),
+    };
   }
 
   const comicsWithLocalMedia = await fetchMany(comics, async (comic) => ({ ...comic, media: await localizeMedia(comic) }));
@@ -212,8 +223,11 @@ export async function fetchCmsContent({ env = process.env, fetchImpl = fetch, va
   await rm(mediaDirectory, { recursive: true, force: true });
   await mkdir(mediaDirectory, { recursive: true });
   for (const assetPromise of downloaded.values()) {
-    const { filename, bytes } = await assetPromise;
+    const { filename, bytes, variants } = await assetPromise;
     await writeFile(path.join(mediaDirectory, filename), bytes);
+    for (const variant of variants) {
+      await writeFile(path.join(mediaDirectory, variant.filename), variant.bytes);
+    }
   }
   await mkdir(outputDirectory, { recursive: true });
   await writeFile(path.join(outputDirectory, "site-content.json"), `${JSON.stringify(content)}\n`);

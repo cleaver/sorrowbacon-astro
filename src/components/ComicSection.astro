@@ -10,6 +10,8 @@ interface Props {
 
 const { comic, prevNext, webHost } = Astro.props;
 const shareUrl = `${webHost}/comic/${comic.slug}`;
+const comicImageSrcSet = comic.media?.variants?.map((variant) => `${variant.url} ${variant.width}w`).join(", ");
+const comicImageSizes = "(max-width: 60rem) calc(100vw - 1.5rem), 58.5rem";
 ---
 
 <article>
@@ -23,7 +25,10 @@ const shareUrl = `${webHost}/comic/${comic.slug}`;
       </li>
     </ul>
   </nav>
-  {comic.media && <div class="not-prose"><img src={comic.media.url} alt={comic.image_alt_text} width="1000" height="1000" class="h-auto w-full" fetchpriority="high" /></div>}
+  {comic.media && <div class="not-prose"><picture>
+    {comicImageSrcSet && <source type="image/webp" srcset={comicImageSrcSet} sizes={comicImageSizes} />}
+    <img src={comic.media.url} alt={comic.image_alt_text} width={comic.media.width ?? 1000} height={comic.media.height ?? 1000} class="h-auto w-full" fetchpriority="high" />
+  </picture></div>}
   <h1>{comic.title}</h1>
   <Markdown body={comic.body} />
   <div class="mb-6 flex items-center gap-3">

@@ -1,6 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { rm, readFile } from "node:fs/promises";
 import path from "node:path";
+import sharp from "sharp";
 import { fetchCmsContent } from "../scripts/fetch-content.mjs";
 import { writeLegacyRedirects } from "../scripts/legacy-routes.mjs";
 
@@ -9,6 +10,21 @@ const generatedMedia = path.resolve("public/media");
 let mediaUrlOverride: string | null = null;
 let mediaContentLengthOverride: string | null = null;
 let mediaContentTypeOverride: string | null = null;
+let pngBytes: Uint8Array;
+let jpegBytes: Uint8Array;
+
+beforeAll(async () => {
+  const fixtureImage = () => sharp({
+    create: {
+      width: 1600,
+      height: 800,
+      channels: 3,
+      background: { r: 255, g: 255, b: 255 },
+    },
+  });
+  pngBytes = await fixtureImage().png().toBuffer();
+  jpegBytes = await fixtureImage().jpeg().toBuffer();
+});
 
 afterEach(async () => {
   mediaUrlOverride = null;
@@ -49,10 +65,10 @@ function fakeFetch(request: RequestInfo | URL, init?: RequestInit) {
     const useOctetStream = mediaContentTypeOverride === "application/octet-stream" && url.pathname.endsWith(".JPG");
     const headers = new Headers({ "content-type": useOctetStream ? "application/octet-stream" : "image/png" });
     if (mediaContentLengthOverride) headers.set("content-length", mediaContentLengthOverride);
-    const bytes = useOctetStream
-      ? new Uint8Array([255, 216, 255, 217])
-      : new Uint8Array([137, 80, 78, 71]);
-    return Promise.resolve(new Response(bytes, { headers }));
+    const bytes = useOctetStream ? jpegBytes : pngBytes;
+    const responseBody = new ArrayBuffer(bytes.byteLength);
+    new Uint8Array(responseBody).set(bytes);
+    return Promise.resolve(new Response(responseBody, { headers }));
   }
   expect(requestHeaders.get("accept")).toBe("application/json");
   expect(requestHeaders.get("authorization")).toBe("Bearer fixture-token");
@@ -87,7 +103,18 @@ describe("CMS static content export", () => {
     expect(content.front.prevNext).toEqual({ prev: "old", next: null });
     expect(content.archivePageCount).toBe(2);
     expect(content.site.site_title).toBe("sorrowbacon | a comic");
-    expect(content.comics[0].media?.url).toBe("/media/cms-101.png");
+    expect(content.comics[0].media).toMatchObject({
+      url: "/media/cms-101.png",
+      width: 1600,
+      height: 800,
+      variants: [480, 768, 1200].map((width) => ({
+        url: `/media/cms-101-${width}.webp`,
+        width,
+      })),
+    });
+    const smallVariant = await sharp(await readFile(path.join(generatedMedia, "cms-101-480.webp"))).metadata();
+    expect(smallVariant).toMatchObject({ format: "webp", width: 480, height: 240 });
+    expect(await readFile(path.join(generatedMedia, "cms-101.png"))).toEqual(pngBytes);
     expect(content.about.media?.url).toBe("/media/cms-104.png");
     expect((await readFile(generatedFile, "utf8")).includes("fixture-token")).toBe(false);
   });
