@@ -37,6 +37,26 @@ test("header navigation fits a 320px viewport with 44px tap targets", async ({ p
   }
 });
 
+test("mobile header gives the wordmark enough room above the social links", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/contact");
+
+  const wordmark = await page.getByRole("img", { name: "Sorrowbacon wordmark" }).evaluate((image) => {
+    const { width, height } = image.getBoundingClientRect();
+    const { naturalWidth, naturalHeight } = image as HTMLImageElement;
+    return { width, height, naturalWidth, naturalHeight };
+  });
+  expect(wordmark).not.toBeNull();
+  expect(wordmark.width).toBeGreaterThanOrEqual(150);
+  expect(wordmark.width / wordmark.height).toBeCloseTo(wordmark.naturalWidth / wordmark.naturalHeight, 1);
+
+  const headerWidths = await page.locator("header").evaluate((header) => ({
+    clientWidth: header.clientWidth,
+    scrollWidth: header.scrollWidth,
+  }));
+  expect(headerWidths.scrollWidth).toBeLessThanOrEqual(headerWidths.clientWidth);
+});
+
 test("contact page content renders", async ({ page }) => {
   await page.goto("/contact");
   await expect(page.getByRole("heading", { name: "Contact" })).toBeVisible();
