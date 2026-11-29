@@ -16,12 +16,12 @@ const comicImageSizes = "(max-width: 60rem) calc(100vw - 1.5rem), 58.5rem";
 
 <article>
   <nav class="not-prose" aria-label="Comic navigation">
-    <ul class="m-auto mt-6 flex list-none justify-center gap-40 p-0">
+    <ul class="m-auto mt-4 flex list-none justify-center gap-24 p-0 sm:mt-6 sm:gap-40">
       <li class="w-12 p-0">
-        {prevNext.prev && <a href={`/comic/${prevNext.prev}`} aria-label="Previous comic" title="Previous comic"><img src="/menu/prev-arrow.png" width="100" height="40" alt="Previous comic" class="h-8 w-auto transition-transform hover:-translate-x-1 hover:skew-x-6" /></a>}
+        {prevNext.prev && <a href={`/comic/${prevNext.prev}`} aria-label="Previous comic" title="Previous comic"><img src="/menu/prev-arrow.png" width="100" height="40" alt="Previous comic" class="h-7 w-auto transition-transform hover:-translate-x-1 hover:skew-x-6 sm:h-8" /></a>}
       </li>
       <li class="w-12 p-0">
-        {prevNext.next && <a href={`/comic/${prevNext.next}`} aria-label="Next comic" title="Next comic"><img src="/menu/next-arrow.png" width="100" height="40" alt="Next comic" class="h-8 w-auto transition-transform hover:translate-x-1 hover:-skew-x-6" /></a>}
+        {prevNext.next && <a href={`/comic/${prevNext.next}`} aria-label="Next comic" title="Next comic"><img src="/menu/next-arrow.png" width="100" height="40" alt="Next comic" class="h-7 w-auto transition-transform hover:translate-x-1 hover:-skew-x-6 sm:h-8" /></a>}
       </li>
     </ul>
   </nav>

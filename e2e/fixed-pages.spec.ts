@@ -107,6 +107,25 @@ test("comic reading keeps previous, tag, share, and markdown behavior", async ({
   await expect(page.getByRole("link", { name: "Love Me" })).toBeVisible();
 });
 
+test("comic navigation arrows are smaller and closer to the menu on mobile", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/comic/kitten-reason");
+
+  const mainMenu = await page.getByRole("navigation", { name: "Main navigation" }).locator("ul").boundingBox();
+  const comicNav = page.getByRole("navigation", { name: "Comic navigation" });
+  const arrowList = comicNav.locator("ul");
+  const arrowListBox = await arrowList.boundingBox();
+  const arrowHeights = await arrowList.locator("img").evaluateAll((images) =>
+    images.map((image) => image.getBoundingClientRect().height),
+  );
+
+  expect(mainMenu).not.toBeNull();
+  expect(arrowListBox).not.toBeNull();
+  expect(arrowHeights).toHaveLength(2);
+  for (const height of arrowHeights) expect(height).toBeCloseTo(28, 0);
+  expect(arrowListBox!.y - (mainMenu!.y + mainMenu!.height)).toBeLessThanOrEqual(20);
+});
+
 test("comic images offer responsive WebP sources with an original fallback", async ({ page }) => {
   await page.goto("/");
 
