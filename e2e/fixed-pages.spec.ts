@@ -12,6 +12,31 @@ test("header navigation exposes the existing primary destinations", async ({ pag
   await expect(page.getByRole("link", { name: "Contact" })).toHaveAttribute("href", "/contact");
 });
 
+test("header navigation fits a 320px viewport with 44px tap targets", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/contact");
+
+  const nav = page.getByRole("navigation", { name: "Main navigation" });
+  const links = nav.getByRole("link");
+  await expect(links).toHaveCount(4);
+
+  const measurements = await nav.locator("ul").evaluate((list) => ({
+    clientWidth: list.clientWidth,
+    scrollWidth: list.scrollWidth,
+    linkRects: Array.from(list.querySelectorAll("a"), (link) => {
+      const { left, right, height } = link.getBoundingClientRect();
+      return { left, right, height };
+    }),
+  }));
+
+  expect(measurements.scrollWidth).toBeLessThanOrEqual(measurements.clientWidth);
+  for (const rect of measurements.linkRects) {
+    expect(rect.left).toBeGreaterThanOrEqual(0);
+    expect(rect.right).toBeLessThanOrEqual(320);
+    expect(rect.height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test("contact page content renders", async ({ page }) => {
   await page.goto("/contact");
   await expect(page.getByRole("heading", { name: "Contact" })).toBeVisible();
