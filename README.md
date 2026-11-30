@@ -36,6 +36,8 @@ For development without CMS credentials, `npm run dev:fixture` uses fixture data
 
 `npm run build` fetches all published content, generates all comic, tag, and archive pages, validates the old route inventory, downloads image assets, and writes a static site to `dist`.
 
+Astro's opt-in prefetching is configured to use the hover strategy for marked internal links. It warms the static destination page in the browser cache without enabling server rendering or a client-side router.
+
 Cloudflare Workers Builds should use:
 
 - Build command: `npm run build`

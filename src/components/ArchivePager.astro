@@ -8,14 +8,14 @@ const { page, pageCount } = Astro.props;
 ---
 
 <nav class="mt-6 flex w-full text-lg" aria-label="Archive pages">
-  <div class="flex-1">{page > 1 && <a class="no-underline hover:underline" href={`/archive/${page - 1}`}>Newer</a>}</div>
+  <div class="flex-1">{page > 1 && <a class="no-underline hover:underline" data-astro-prefetch href={`/archive/${page - 1}`}>Newer</a>}</div>
   <div class="flex-1 text-center">
     <label for="page">Page:</label>
     <select name="page" id="page" value={page} class="ml-3 rounded border border-gray-400 px-3 py-1.5">
       {Array.from({ length: pageCount }, (_, index) => index + 1).map((pageOption) => <option value={pageOption} selected={pageOption === page}>{pageOption}</option>)}
     </select>
   </div>
-  <div class="flex-1 text-right">{page < pageCount && <a class="no-underline hover:underline" href={`/archive/${page + 1}`}>Older</a>}</div>
+  <div class="flex-1 text-right">{page < pageCount && <a class="no-underline hover:underline" data-astro-prefetch href={`/archive/${page + 1}`}>Older</a>}</div>
 </nav>
 
 <script>

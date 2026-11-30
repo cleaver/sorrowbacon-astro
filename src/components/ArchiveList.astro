@@ -10,6 +10,6 @@ const { comics } = Astro.props;
 
 <section>
   <ul>
-    {comics.map((comic) => <li><a href={`/comic/${comic.slug}`} class="no-underline text-xl hover:underline">{comic.title}</a></li>)}
+    {comics.map((comic) => <li><a href={`/comic/${comic.slug}`} data-astro-prefetch class="no-underline text-xl hover:underline">{comic.title}</a></li>)}
   </ul>
 </section>

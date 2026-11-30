@@ -18,10 +18,10 @@ const comicImageSizes = "(max-width: 60rem) calc(100vw - 1.5rem), 58.5rem";
   <nav class="not-prose" aria-label="Comic navigation">
     <ul class="m-auto mt-4 flex list-none justify-center gap-24 p-0 sm:mt-6 sm:gap-40">
       <li class="w-12 p-0">
-        {prevNext.prev && <a href={`/comic/${prevNext.prev}`} aria-label="Previous comic" title="Previous comic"><img src="/menu/prev-arrow.png" width="100" height="40" alt="Previous comic" class="h-7 w-auto transition-transform hover:-translate-x-1 hover:skew-x-6 sm:h-8" /></a>}
+        {prevNext.prev && <a href={`/comic/${prevNext.prev}`} data-astro-prefetch aria-label="Previous comic" title="Previous comic"><img src="/menu/prev-arrow.png" width="100" height="40" alt="Previous comic" class="h-7 w-auto transition-transform hover:-translate-x-1 hover:skew-x-6 sm:h-8" /></a>}
       </li>
       <li class="w-12 p-0">
-        {prevNext.next && <a href={`/comic/${prevNext.next}`} aria-label="Next comic" title="Next comic"><img src="/menu/next-arrow.png" width="100" height="40" alt="Next comic" class="h-7 w-auto transition-transform hover:translate-x-1 hover:-skew-x-6 sm:h-8" /></a>}
+        {prevNext.next && <a href={`/comic/${prevNext.next}`} data-astro-prefetch aria-label="Next comic" title="Next comic"><img src="/menu/next-arrow.png" width="100" height="40" alt="Next comic" class="h-7 w-auto transition-transform hover:translate-x-1 hover:-skew-x-6 sm:h-8" /></a>}
       </li>
     </ul>
   </nav>
@@ -42,7 +42,7 @@ const comicImageSizes = "(max-width: 60rem) calc(100vw - 1.5rem), 58.5rem";
       <span class="copy-status hidden rounded bg-gray-700 px-2 text-white" role="status">Copied!</span>
     </div>
   </div>
-  {comic.tags.length > 0 && <div class="flex"><div class="shrink font-bold">Tags:</div><div class="grow"><ul class="m-0 list-none">{comic.tags.map((tag) => <li class="mb-3 mt-0"><a class="no-underline hover:underline" href={`/tags/${tag.slug}`}>{tag.name}</a></li>)}</ul></div></div>}
+  {comic.tags.length > 0 && <div class="flex"><div class="shrink font-bold">Tags:</div><div class="grow"><ul class="m-0 list-none">{comic.tags.map((tag) => <li class="mb-3 mt-0"><a class="no-underline hover:underline" data-astro-prefetch href={`/tags/${tag.slug}`}>{tag.name}</a></li>)}</ul></div></div>}
 </article>
 
 <script>

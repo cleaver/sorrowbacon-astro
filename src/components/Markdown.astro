@@ -6,7 +6,16 @@ interface Props {
 }
 
 const { body } = Astro.props;
-const html = new MarkdownIt({ html: false, linkify: false, breaks: false }).render(body || "");
+const markdown = new MarkdownIt({ html: false, linkify: false, breaks: false });
+markdown.renderer.rules.link_open = (tokens, index, options, _env, renderer) => {
+  const token = tokens[index];
+  const href = token.attrGet("href");
+  if (typeof href === "string" && href.startsWith("/") && !href.startsWith("//")) {
+    token.attrSet("data-astro-prefetch", "");
+  }
+  return renderer.renderToken(tokens, index, options);
+};
+const html = markdown.render(body || "");
 ---
 
 <Fragment set:html={html} />

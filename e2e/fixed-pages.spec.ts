@@ -10,6 +10,23 @@ test("header navigation exposes the existing primary destinations", async ({ pag
   await expect(page.getByRole("link", { name: "Archive" })).toHaveAttribute("href", "/archive/1");
   await expect(page.getByRole("link", { name: "About" })).toHaveAttribute("href", "/about");
   await expect(page.getByRole("link", { name: "Contact" })).toHaveAttribute("href", "/contact");
+  await expect(page.getByRole("link", { name: "Home" })).toHaveAttribute("data-astro-prefetch", "");
+});
+
+test("hovering an internal comic link prefetches its static page", async ({ page }) => {
+  await page.goto("/archive/1");
+  const comicLink = page.getByRole("link", { name: "Dollars Store" });
+  await expect(comicLink).toHaveAttribute("data-astro-prefetch", "");
+
+  const prefetchRequest = page.waitForRequest(
+    (request) => request.url().endsWith("/comic/dollars-store") && !request.isNavigationRequest(),
+  );
+  await comicLink.hover();
+  await prefetchRequest;
+
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: "Read Kitten Reason" }))
+    .toHaveAttribute("data-astro-prefetch", "");
 });
 
 test("header navigation fits a 320px viewport with 44px tap targets", async ({ page }) => {

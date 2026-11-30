@@ -38,7 +38,7 @@ const comics = comicsNewestFirst.map((slug, index) => ({
   id: index + 1,
   slug,
   title: tagName(slug),
-  body: index === 0 ? "A **fixture** comic for exercising the static build." : "",
+  body: index === 0 ? "A **fixture** comic for exercising the static build. [Read Kitten Reason](/comic/kitten-reason)." : "",
   post_date: `2026-01-${String(Math.max(1, 28 - index)).padStart(2, "0")}`,
   meta_description: `The ${tagName(slug)} sorrowbacon comic.`,
   image_alt_text: `${tagName(slug)} sorrowbacon comic`,

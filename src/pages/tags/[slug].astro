@@ -14,7 +14,7 @@ const { tag } = Astro.props;
   <article>
     <h1 class="mt-12">Comics Tagged &quot;{tag.name}&quot;</h1>
     <ul>
-      {tag.comics.map((comic) => <li><a href={`/comic/${comic.slug}`} class="no-underline text-xl hover:underline">{comic.title}</a></li>)}
+      {tag.comics.map((comic) => <li><a href={`/comic/${comic.slug}`} data-astro-prefetch class="no-underline text-xl hover:underline">{comic.title}</a></li>)}
     </ul>
   </article>
 </BaseLayout>
