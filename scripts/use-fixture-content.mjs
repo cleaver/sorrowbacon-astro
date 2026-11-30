@@ -11,6 +11,11 @@ const fixtureImage = await createResponsiveVariants(
   fixtureImageFilename,
   await readFile(path.resolve("public/menu/home.png")),
 );
+const adjacentFixtureImageFilename = "cms-fixture-adjacent.png";
+const adjacentFixtureImage = await createResponsiveVariants(
+  adjacentFixtureImageFilename,
+  await readFile(path.resolve("public/menu/next-arrow.png")),
+);
 const comicMedia = {
   id: 1,
   name: "fixture",
@@ -18,6 +23,17 @@ const comicMedia = {
   width: fixtureImage.width,
   height: fixtureImage.height,
   variants: fixtureImage.variants.map((variant) => ({
+    url: `/media/${variant.filename}`,
+    width: variant.width,
+  })),
+};
+const adjacentComicMedia = {
+  id: 3,
+  name: "fixture-adjacent",
+  url: `/media/${adjacentFixtureImageFilename}`,
+  width: adjacentFixtureImage.width,
+  height: adjacentFixtureImage.height,
+  variants: adjacentFixtureImage.variants.map((variant) => ({
     url: `/media/${variant.filename}`,
     width: variant.width,
   })),
@@ -42,7 +58,7 @@ const comics = comicsNewestFirst.map((slug, index) => ({
   post_date: `2026-01-${String(Math.max(1, 28 - index)).padStart(2, "0")}`,
   meta_description: `The ${tagName(slug)} sorrowbacon comic.`,
   image_alt_text: `${tagName(slug)} sorrowbacon comic`,
-  media: comicMedia,
+  media: slug === "kitten-reason" ? adjacentComicMedia : comicMedia,
   tags: slug === "dollars-store"
     ? [tagModels.find((tag) => tag.slug === "food-bringer"), tagModels.find((tag) => tag.slug === "the-cashier")].filter(Boolean)
     : [tagModels[index % tagModels.length]],
@@ -88,6 +104,10 @@ await rm(mediaDirectory, { recursive: true, force: true });
 await mkdir(mediaDirectory, { recursive: true });
 await writeFile(path.join(mediaDirectory, fixtureImageFilename), await readFile(path.resolve("public/menu/home.png")));
 for (const variant of fixtureImage.variants) {
+  await writeFile(path.join(mediaDirectory, variant.filename), variant.bytes);
+}
+await writeFile(path.join(mediaDirectory, adjacentFixtureImageFilename), await readFile(path.resolve("public/menu/next-arrow.png")));
+for (const variant of adjacentFixtureImage.variants) {
   await writeFile(path.join(mediaDirectory, variant.filename), variant.bytes);
 }
 console.log(`Prepared fixture content for ${comics.length} comic paths, ${tagModels.length} tag paths, and ${content.archivePageCount} archive pages.`);

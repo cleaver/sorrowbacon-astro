@@ -1,27 +1,29 @@
 ---
 import Markdown from "./Markdown.astro";
-import type { Comic } from "../lib/site-content";
+import type { Comic, Media } from "../lib/site-content";
 
 interface Props {
   comic: Comic;
   prevNext: { prev: string | null; next: string | null };
+  adjacentMedia: { prev: Media | null; next: Media | null };
   webHost: string;
 }
 
-const { comic, prevNext, webHost } = Astro.props;
+const { comic, prevNext, adjacentMedia, webHost } = Astro.props;
 const shareUrl = `${webHost}/comic/${comic.slug}`;
 const comicImageSrcSet = comic.media?.variants?.map((variant) => `${variant.url} ${variant.width}w`).join(", ");
 const comicImageSizes = "(max-width: 60rem) calc(100vw - 1.5rem), 58.5rem";
+const adjacentImageSrcSet = (media: Media | null) => media?.variants?.map((variant) => `${variant.url} ${variant.width}w`).join(", ");
 ---
 
 <article>
   <nav class="not-prose" aria-label="Comic navigation">
     <ul class="m-auto mt-4 flex list-none justify-center gap-24 p-0 sm:mt-6 sm:gap-40">
       <li class="w-12 p-0">
-        {prevNext.prev && <a href={`/comic/${prevNext.prev}`} data-astro-prefetch aria-label="Previous comic" title="Previous comic"><img src="/menu/prev-arrow.png" width="100" height="40" alt="Previous comic" class="h-7 w-auto transition-transform hover:-translate-x-1 hover:skew-x-6 sm:h-8" /></a>}
+        {prevNext.prev && <a href={`/comic/${prevNext.prev}`} data-astro-prefetch data-image-src={adjacentMedia.prev?.url} data-image-srcset={adjacentImageSrcSet(adjacentMedia.prev)} data-image-sizes={comicImageSizes} aria-label="Previous comic" title="Previous comic"><img src="/menu/prev-arrow.png" width="100" height="40" alt="Previous comic" class="h-7 w-auto transition-transform hover:-translate-x-1 hover:skew-x-6 sm:h-8" /></a>}
       </li>
       <li class="w-12 p-0">
-        {prevNext.next && <a href={`/comic/${prevNext.next}`} data-astro-prefetch aria-label="Next comic" title="Next comic"><img src="/menu/next-arrow.png" width="100" height="40" alt="Next comic" class="h-7 w-auto transition-transform hover:translate-x-1 hover:-skew-x-6 sm:h-8" /></a>}
+        {prevNext.next && <a href={`/comic/${prevNext.next}`} data-astro-prefetch data-image-src={adjacentMedia.next?.url} data-image-srcset={adjacentImageSrcSet(adjacentMedia.next)} data-image-sizes={comicImageSizes} aria-label="Next comic" title="Next comic"><img src="/menu/next-arrow.png" width="100" height="40" alt="Next comic" class="h-7 w-auto transition-transform hover:translate-x-1 hover:-skew-x-6 sm:h-8" /></a>}
       </li>
     </ul>
   </nav>
@@ -46,6 +48,42 @@ const comicImageSizes = "(max-width: 60rem) calc(100vw - 1.5rem), 58.5rem";
 </article>
 
 <script>
+  const prefetchedArrowImages = new Map<string, HTMLImageElement>();
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  const supportsWebP = document.createElement("canvas").toDataURL("image/webp").startsWith("data:image/webp");
+
+  document.querySelectorAll<HTMLAnchorElement>("a[data-image-src]").forEach((link) => {
+    let pointerTimer: number | undefined;
+    let attempted = false;
+
+    const prefetchImage = () => {
+      const src = link.dataset.imageSrc;
+      if (!src || attempted || !navigator.onLine || connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType ?? "")) return;
+
+      attempted = true;
+      const image = new Image();
+      image.decoding = "async";
+      image.fetchPriority = "low";
+      image.sizes = link.dataset.imageSizes ?? "";
+      if (supportsWebP && link.dataset.imageSrcset) image.srcset = link.dataset.imageSrcset;
+      image.src = src;
+      prefetchedArrowImages.set(link.href, image);
+    };
+
+    link.addEventListener("pointerenter", () => {
+      if (pointerTimer !== undefined) window.clearTimeout(pointerTimer);
+      pointerTimer = window.setTimeout(() => {
+        pointerTimer = undefined;
+        prefetchImage();
+      }, 100);
+    });
+    link.addEventListener("pointerleave", () => {
+      if (pointerTimer !== undefined) window.clearTimeout(pointerTimer);
+      pointerTimer = undefined;
+    });
+    link.addEventListener("focus", prefetchImage);
+  });
+
   document.querySelectorAll<HTMLElement>(".share-toggle").forEach((toggle) => {
     toggle.addEventListener("click", () => {
       const container = toggle.parentElement;

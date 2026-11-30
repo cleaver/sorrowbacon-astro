@@ -156,6 +156,22 @@ test("comic images offer responsive WebP sources with an original fallback", asy
   );
 });
 
+test("hovering a comic arrow prefetches its responsive image", async ({ page }) => {
+  await page.goto("/");
+  const previousComic = page.getByRole("link", { name: "Previous comic" });
+  await expect(previousComic).toHaveAttribute("href", "/comic/kitten-reason");
+  await expect(previousComic).toHaveAttribute("data-image-src", "/media/cms-fixture-adjacent.png");
+  const imageSrcSet = await previousComic.getAttribute("data-image-srcset");
+  expect(imageSrcSet).toMatch(/cms-fixture-adjacent-\d+\.webp \d+w/);
+  const responsiveImageUrl = imageSrcSet?.split(" ")[0];
+
+  const imageRequest = page.waitForRequest((request) =>
+    request.url().endsWith(responsiveImageUrl ?? ""),
+  );
+  await previousComic.hover();
+  await imageRequest;
+});
+
 test("archive pagination keeps the original twenty-item pages and selector", async ({ page }) => {
   await page.goto("/archive/1");
   await expect(page.getByRole("heading", { name: "Archive" })).toBeVisible();

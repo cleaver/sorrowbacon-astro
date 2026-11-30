@@ -5,17 +5,25 @@ import { loadSiteContent } from "../../lib/site-content";
 
 export async function getStaticPaths() {
   const content = await loadSiteContent();
-  return content.comics.map((comic) => ({
-    params: { slug: comic.slug },
-    props: { comic, prevNext: content.prevNext[comic.slug] ?? { prev: null, next: null }, site: content.site },
-  }));
+  const comicsBySlug = new Map(content.comics.map((comic) => [comic.slug, comic]));
+  return content.comics.map((comic) => {
+    const prevNext = content.prevNext[comic.slug] ?? { prev: null, next: null };
+    const adjacentMedia = {
+      prev: prevNext.prev ? comicsBySlug.get(prevNext.prev)?.media ?? null : null,
+      next: prevNext.next ? comicsBySlug.get(prevNext.next)?.media ?? null : null,
+    };
+    return {
+      params: { slug: comic.slug },
+      props: { comic, prevNext, adjacentMedia, site: content.site },
+    };
+  });
 }
 
-const { comic, prevNext, site } = Astro.props;
+const { comic, prevNext, adjacentMedia, site } = Astro.props;
 const webHost = import.meta.env.SITE || "https://sorrowbacon.com";
 const canonical = `/comic/${comic.slug}`;
 ---
 
 <BaseLayout title={site.site_title} openGraphTitle={site.meta_title} description={site.meta_description} canonical={canonical} twitterUrl={canonical}>
-  <ComicSection comic={comic} prevNext={prevNext} webHost={webHost} />
+  <ComicSection comic={comic} prevNext={prevNext} adjacentMedia={adjacentMedia} webHost={webHost} />
 </BaseLayout>

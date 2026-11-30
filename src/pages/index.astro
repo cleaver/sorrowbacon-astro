@@ -5,10 +5,16 @@ import { loadSiteContent } from "../lib/site-content";
 
 const content = await loadSiteContent();
 const comic = content.front;
+const prevNext = comic.prevNext ?? { prev: null, next: null };
+const comicsBySlug = new Map(content.comics.map((item) => [item.slug, item]));
+const adjacentMedia = {
+  prev: prevNext.prev ? comicsBySlug.get(prevNext.prev)?.media ?? null : null,
+  next: prevNext.next ? comicsBySlug.get(prevNext.next)?.media ?? null : null,
+};
 const webHost = import.meta.env.SITE || "https://sorrowbacon.com";
 const canonical = `/comic/${comic.slug}`;
 ---
 
 <BaseLayout title={content.site.site_title} openGraphTitle={content.site.meta_title} description={content.site.meta_description} canonical={canonical} twitterUrl={canonical}>
-  <ComicSection comic={comic} prevNext={comic.prevNext ?? { prev: null, next: null }} webHost={webHost} />
+  <ComicSection comic={comic} prevNext={prevNext} adjacentMedia={adjacentMedia} webHost={webHost} />
 </BaseLayout>
